@@ -19,7 +19,7 @@ ARG INSTALL_CJK_FONTS=false
 # Pin CLI versions for reproducibility. Bump deliberately — unpinned installs
 # mean every rebuild silently picks up the latest and can break in lockstep
 # across all users.
-ARG CLAUDE_CODE_VERSION=2.1.116
+ARG CLAUDE_CODE_VERSION=2.1.199
 ARG AGENT_BROWSER_VERSION=latest
 ARG VERCEL_VERSION=52.2.1
 ARG BUN_VERSION=1.3.12
@@ -104,6 +104,12 @@ RUN --mount=type=cache,target=/root/.cache/pnpm \
 RUN --mount=type=cache,target=/root/.cache/pnpm \
     pnpm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" && \
     node /pnpm/global/*/*/node_modules/@anthropic-ai/claude-code/install.cjs
+
+# Mid-response abort / partial-stream-discard recovery. 2.1.198/199 fixed the
+# failure mode GEN-169 hit four times; the watchdog re-arms retries after a
+# dropped stream. Baked into the image so every spawned container inherits it
+# (container-runner.ts only forwards a curated env allowlist at run time).
+ENV CLAUDE_CODE_RETRY_WATCHDOG=1
 
 # ---- Entrypoint --------------------------------------------------------------
 COPY entrypoint.sh /app/entrypoint.sh
