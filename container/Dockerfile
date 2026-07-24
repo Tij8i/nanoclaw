@@ -19,7 +19,7 @@ ARG INSTALL_CJK_FONTS=false
 # Pin CLI versions for reproducibility. Bump deliberately — unpinned installs
 # mean every rebuild silently picks up the latest and can break in lockstep
 # across all users.
-ARG CLAUDE_CODE_VERSION=2.1.199
+ARG CLAUDE_CODE_VERSION=2.1.218
 ARG AGENT_BROWSER_VERSION=latest
 ARG VERCEL_VERSION=52.2.1
 ARG BUN_VERSION=1.3.12
@@ -109,7 +109,18 @@ RUN --mount=type=cache,target=/root/.cache/pnpm \
 # failure mode GEN-169 hit four times; the watchdog re-arms retries after a
 # dropped stream. Baked into the image so every spawned container inherits it
 # (container-runner.ts only forwards a curated env allowlist at run time).
+# 2.1.214 added an upstream tool-call keepalive at a different layer; keep the
+# watchdog for now, A/B retirement after bake-in.
 ENV CLAUDE_CODE_RETRY_WATCHDOG=1
+
+# Pin 2.1.217's new subagent defaults explicitly so a future upstream default
+# flip cannot silently degrade unattended runs (same class as 2.1.200's
+# permission-mode-default flip). Depth=2 gives one level of nesting headroom
+# for any future depth>1 recipe; concurrent=20 is today's upstream default,
+# pinned to freeze that surface. Audit confirmed no current Sage HB or
+# Orchestrator cron uses depth>1 today (radar 2026-07-24).
+ENV CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=2
+ENV CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=20
 
 # ---- Vendored axios proxy patch ----------------------------------------------
 # OneCLI's gateway (port 10255) only accepts CONNECT-tunneled HTTPS. axios's
